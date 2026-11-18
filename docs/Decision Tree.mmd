@@ -37,7 +37,7 @@ flowchart TD
             csp.linode("`You probably use **Linode**.`")
                 --> csp.other
             csp.unknown("`It's not clear who your provider is. You can still look through the other flowcharts, just know the final recommendation may be inaccurate.`")
-                --> csp.aws
+                -.-> csp.aws
 
             csp.selfhost("`You run your own infrastructure. For instructions in other flowcharts, follow the 'Self Hosting' instructions and arrows.`")
                 -. Self Hosting .-> csp.exit
@@ -67,10 +67,11 @@ flowchart TD
         -.- csp.exit.junction@{ shape: f-circ, label: "Junction" }
         %% -.-> csp
 
-    is-local{"How do you intend to use LLMs?"}
+    workflow{"How do you intend to use LLMs?"}
     %% Are you only using LLMs to process local files? Or would you like to use in workflows ?"}
-    is-local -- People talk to a chatbot, get information, ask questions about files, generate reports --> workflow.employees-have-beefy-laptops
-    is-local -- LLMs will automate workflows like data processing and file conversion -->
+    workflow -- People talk to a chatbot, get information, ask questions about files, generate reports --> workflow.employees-have-beefy-laptops
+    workflow -- both --> workflow.type
+    workflow -- LLMs will automate workflows like data processing and file conversion -->
         workflow.type{"Do you want the workflows to run automatically?<br>(e.g. CDC updates data on their website about COVID cases and the workflow automatically grabs the updates and starts processing them)"}
         workflow.type -- yes, automatically --> security.data-type
         workflow.type -- no, a human will always trigger and monitor a workflow -->
@@ -102,24 +103,27 @@ flowchart TD
         host.usage{How many people will be using LLMs?}
         host.usage -- less than 3 or sporadic usage -->
             host.usage.small("You won't need much infrastructure, but there's still some setup to do. You can either have someone with a programming background help, or you can probably manage yourself without a programming background by following the step by step guides that follow.") -->
-            host.usage.small.csp.selfhost{"Do you have your own servers? TODO: make single name for this"}
+            host.usage.small.csp.selfhost{"Do you have your own servers?"}
             host.usage.small.csp.selfhost -.- csp
+            host.usage.small.csp.selfhost -- I don't know, we have no IT people --> tailscale
             host.usage.small.csp.selfhost -- yes, self hosting -->
                 host.usage.small.csp.selfhost.yes("You are going to need a computer with a GPU, and then follow the 'ollama' arrow to install ollama.") -- ollama --> host.machine
             host.usage.small.csp.selfhost -- no -->
                 host.usage.small.csp.selfhost.no("You are going to need a server with a GPU in the cloud. Then follow the 'ollama' arrow to install ollama.") -- ollama --> host.cloud
         host.usage -- less than 10 people or consistent usage -->
             host.usage.medium("You won't need much infrastructure, but there's still some setup to do. You can either have someone with a programming background help, or you can probably manage yourself without a programming background by following the step by step guides that follow.") -->
-            host.usage.medium.csp.selfhost{"Do you have your own servers? TODO: make single name for this"}
+            host.usage.medium.csp.selfhost{"Do you have your own servers?"}
             host.usage.medium.csp.selfhost -.- csp
+            host.usage.medium.csp.selfhost -- I don't know, we have no IT people --> tailscale
             host.usage.medium.csp.selfhost -- yes, self hosting -->
                 host.usage.medium.csp.selfhost.yes("You are going to need a computer with a GPU, and then follow the 'vLLM' arrow to install vLLM on that computer.") -- vLLM --> host.machine
             host.usage.medium.csp.selfhost -- no -->
                 host.usage.medium.csp.selfhost.no("You are going to need a server in the cloud with a GPU, and then follow the 'vLLM' arrow to install vLLM on that server") -- vLLM --> host.cloud
         host.usage -- more than 10 people or constant usage -->
             host.usage.high("You will need quite a bit of infrastructure to make this happen. You should have an person with devops experience handle this and should not attempt to do yourself.") -->
-            host.usage.high.csp.selfhost{"Do you have your own servers? TODO: make single name for this"}
+            host.usage.high.csp.selfhost{"Do you have your own servers?"}
             host.usage.high.csp.selfhost -.- csp
+            host.usage.high.csp.selfhost -- I don't know, we have no IT people --> tailscale
             host.usage.high.csp.selfhost -- yes, self hosting --> 
                 host.usage.high.csp.selfhost.yes("You are going to need multiple computers with GPUs (start with 2 or 3 and add more as needed). Then follow the 'Kubernetes' arrow to setup the computers") -- kubernetes --> host.machine
             host.usage.high.csp.selfhost -- no -->
@@ -166,13 +170,16 @@ flowchart TD
     security.trust -- minimizing harm --> host.non-local
 
 
-
-    ollama.server("<a target='_blank' href='https://github.com/TheResilientCollective/Guide-to-LLMs-in-Public-Health/blob/HEAD/docs/Running%20Ollama.md'>Click here to see how to setup ollama.</a>")
-
-
-    vllm.server("<a target='_blank' href='https://github.com/TheResilientCollective/Guide-to-LLMs-in-Public-Health/blob/HEAD/docs/Running%20vLLM%20on%20a%20Server.md'>vLLM handles multiple LLM requests well, but has some limitations and is harder to setup.</a>")
+    tailscale("<a target='_blank' href='https://github.com/TheResilientCollective/Guide-to-LLMs-in-Public-Health/blob/HEAD/docs/Setup%20Tailscale.md'>See the Tailscale guide to setup a secure network. Then follow instructions for purchasing a GPU computer and runnin ollama.</a>")
+        -- ollama --> host.machine
 
 
-    k8s("<a target='_blank' href='https://github.com/TheResilientCollective/Guide-to-LLMs-in-Public-Health/blob/HEAD/docs/Running%20the%20Kubernetes%20Stack.md'>See the Kubernetes guide.</a>")
+    ollama.server("<a target='_blank' href='https://github.com/TheResilientCollective/Guide-to-LLMs-in-Public-Health/blob/HEAD/docs/Running%20Ollama.md'>See the Ollama guide. Ollama is very easy to run on different computers, with a lot of convenient plugins.</a>")
+
+
+    vllm.server("<a target='_blank' href='https://github.com/TheResilientCollective/Guide-to-LLMs-in-Public-Health/blob/HEAD/docs/Running%20vLLM%20on%20a%20Server.md'>See the vLLM guide. vLLM handles multiple requests well, but has limitations on where it can run and what can use it.</a>")
+
+
+    k8s("<a target='_blank' href='https://github.com/TheResilientCollective/Guide-to-LLMs-in-Public-Health/blob/HEAD/docs/Running%20the%20Kubernetes%20Stack.md'>See the Kubernetes guide. This is a custom setup we have made that dynamically changes its size based on how many people use it. It is difficult to setup, but keeps costs low while maximizing the number of users.</a>")
 
 
