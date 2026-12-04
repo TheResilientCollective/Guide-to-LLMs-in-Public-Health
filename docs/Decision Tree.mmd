@@ -89,6 +89,7 @@ flowchart TD
 
     %% host(You should run LLMs yourself)
         host.local("<a target='_blank' href='https://github.com/TheResilientCollective/Guide-to-LLMs-in-Public-Health/blob/HEAD/docs/Running%20Ollama.md'>You and other employees can use Ollama on your local computer</a>")
+            --> open-webui
         host.machine("<a target='_blank' href='https://github.com/TheResilientCollective/Guide-to-LLMs-in-Public-Health/blob/HEAD/docs/Purchasing%20Computers.md'>Purchase a designated computer(s) to run the LLMs and keep on your office network.</a>")
             host.machine -- ollama --> ollama.server
             host.machine -- vLLM --> vllm.server
@@ -144,10 +145,10 @@ flowchart TD
         use.cloud.other("Your cloud provider probably doesn't have its own LLM infrastructure. <a target='_blank' href='https://github.com/TheResilientCollective/Guide-to-LLMs-in-Public-Health/blob/HEAD/docs/AWS%20-%20Create%20Account.md'>You can use any of the other options, you will just need to create an account first.</a> Or you can follow instructions for self hosting, which keeps data in your existing infrastructure, but can be more difficult and costly to setup.")
         use.cloud.self-hosting("You probably aren't setup for LLM infrastructure. <a target='_blank' href='https://github.com/TheResilientCollective/Guide-to-LLMs-in-Public-Health/blob/HEAD/docs/AWS%20-%20Create%20Account.md'>You can use any of the other options, you will just need to create an account first.</a> Or you can follow instructions for self hosting, which allows you to maintain complete control over data, but can be more difficult if you have more than just a few users.")
         use.cloud -.- csp
-        use.cloud -- Azure --> use.cloud.azure
-        use.cloud -- GCP --> use.cloud.gcp
-        use.cloud -- AWS --> use.cloud.aws
-        use.cloud -- Other CSP --> use.cloud.other
+        use.cloud -- Azure --> use.cloud.azure --> open-webui
+        use.cloud -- GCP --> use.cloud.gcp --> open-webui
+        use.cloud -- AWS --> use.cloud.aws --> open-webui
+        use.cloud -- Other CSP --> use.cloud.other --> open-webui
             use.cloud.other -- Use another Cloud --> use.cloud.aws
             use.cloud.other -- Self Hosting --> host.usage
         use.cloud -- Self Hosting --> use.cloud.self-hosting
@@ -175,11 +176,19 @@ flowchart TD
 
 
     ollama.server("<a target='_blank' href='https://github.com/TheResilientCollective/Guide-to-LLMs-in-Public-Health/blob/HEAD/docs/Running%20Ollama.md'>See the Ollama guide. Ollama is very easy to run on different computers, with a lot of convenient plugins.</a>")
+        --> open-webui
 
 
     vllm.server("<a target='_blank' href='https://github.com/TheResilientCollective/Guide-to-LLMs-in-Public-Health/blob/HEAD/docs/Running%20vLLM%20on%20a%20Server.md'>See the vLLM guide. vLLM handles multiple requests well, but has limitations on where it can run and what can use it.</a>")
+        --> open-webui
 
 
     k8s("<a target='_blank' href='https://github.com/TheResilientCollective/Guide-to-LLMs-in-Public-Health/blob/HEAD/docs/Running%20the%20Kubernetes%20Stack.md'>See the Kubernetes guide. This is a custom setup we have made that dynamically changes its size based on how many people use it. It is difficult to setup, but keeps costs low while maximizing the number of users.</a>")
+        --> open-webui
+
+
+    open-webui("<a target='_blank' href=''https://github.com/TheResilientCollective/Guide-to-LLMs-in-Public-Health/blob/HEAD/docs/Open-WebUI.md>See the Open WebUI guide. This provides you with an interface for talking to LLMs and lets you to create security restrictions.<a>")
+        -- (optional) if you want to run workflows -->
+    n8n("<a target='_blank' href=''https://github.com/TheResilientCollective/Guide-to-LLMs-in-Public-Health/blob/HEAD/docs/n8n.md>See the n8n guide. This provides you with an interface for creating automated workflows.<a>")
 
 

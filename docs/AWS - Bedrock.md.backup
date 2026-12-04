@@ -1,0 +1,174 @@
+# Bedrock
+
+This document assumes you, or someone in your department already has an AWS account. The following instructions are for an AWS administrator who has permissions to create new resources in AWS.
+
+This document handles:
+
+- Setting up LLMs
+- Deploying Open WebUI as a secure gateway to Bedrock
+- If you need HIPAA
+
+This document is meant for people who:
+
+- Do not want to buy and run their own servers
+- Want someone else to manage liability for data security
+
+### Do you already have a cloud account?
+
+- **No — I need to set up a cloud provider first:** Go to [Create an AWS Account](https://github.com/TheResilientCollective/Guide-to-LLMs-in-Public-Health/blob/HEAD/docs/AWS%20-%20Create%20Account.md).
+- **Yes — I already use Microsoft Azure:** Go to [Azure - Microsoft Foundry](https://github.com/TheResilientCollective/Guide-to-LLMs-in-Public-Health/blob/HEAD/docs/Azure%20-%20Microsoft%20Foundry.md).
+- **Yes — I already use Google Cloud Platform (GCP):** Go to [GCP - Vertex AI](https://github.com/TheResilientCollective/Guide-to-LLMs-in-Public-Health/blob/HEAD/docs/GCP%20-%20Vertex%20AI.md).
+- **Yes — I already have an AWS account:** Continue with this document.
+
+You do not need to be a programmer to follow this guide, but you will need administrator access to your organization's AWS account.
+
+## What is Bedrock?
+
+There are a bunch of different companies that make different LLMs (for example, Anthropic, Meta, Cohere, AI21, and Amazon itself). AWS Bedrock is a single service that lets you access many of these different models through one AWS account, without signing up separately with each company.
+
+At a high level, you will need to:
+
+1. Enable Bedrock access in AWS
+2. Request access to the specific models you want to use
+3. Create a Bedrock resource (a place where your applications can send questions to the model)
+4. Deploy Open WebUI as a secure gateway for your staff to access Bedrock
+
+## 1. Enabling Bedrock
+
+### Step 1: Sign in to the AWS Console
+
+Go to **https://console.aws.amazon.com/** and sign in with your organization's AWS administrator credentials.
+
+### Step 2: Open Bedrock
+
+In the AWS Console search bar at the top, type **Bedrock** and select **Amazon Bedrock** from the results.
+
+### Step 3: If you need HIPAA
+
+If your organization handles protected health information (PHI) and needs to comply with HIPAA, complete this section **before** requesting model access or sending any data to Bedrock.
+
+#### Sign a Business Associate Addendum (BAA)
+
+AWS offers a HIPAA-compliant environment, but you must sign a BAA with AWS before using Bedrock with PHI. You can request this through AWS Support or your AWS account representative.
+
+- [AWS HIPAA Compliance](https://aws.amazon.com/compliance/hipaa-compliance/)
+- [AWS Business Associate Addendum (BAA)](https://aws.amazon.com/compliance/baa/)
+
+#### Use HIPAA-eligible models and regions
+
+Not every Bedrock model and not every AWS region is HIPAA-eligible. Before sending any health information to a model:
+
+1. Confirm the specific model you plan to use is HIPAA-eligible in Bedrock.
+2. Confirm you are running in an AWS region that supports HIPAA for Bedrock.
+3. Sign the BAA **before** you send any PHI to the model.
+
+- [AWS Bedrock Security and Compliance](https://docs.aws.amazon.com/bedrock/latest/userguide/security.html)
+
+#### Do not send PHI until the BAA is in place
+
+Until you have signed the BAA and confirmed HIPAA eligibility, treat Bedrock as not suitable for health information. Use de-identified or test data only.
+
+### Step 4: Request model access
+
+By default, you do not have access to any models in Bedrock. You must request access before you can use them:
+
+1. In the left-hand menu, select **Model access**.
+2. You will see a list of available models (for example, Anthropic Claude, Meta Llama, Amazon Titan).
+3. Select the model(s) you want to use and click **Request access**.
+4. AWS usually grants access within a few minutes, though some models may take longer.
+
+Not sure which model to choose? See [Recommended LLMs](https://github.com/TheResilientCollective/Guide-to-LLMs-in-Public-Health/blob/HEAD/docs/Recommended%20LLMs.md) for guidance on which models work well for public-health use cases.
+
+### Step 5: Create a knowledge base or agent (optional)
+
+If you want staff to ask questions about your own documents (for example, policy manuals or forms), you can set up a **Bedrock Knowledge Base**. This is optional — you can skip it if you only need staff to chat with a general-purpose model.
+
+### Step 6: Deploy Open WebUI as your secure gateway
+
+Instead of giving every employee API keys or access to the AWS Console, deploy an **Open WebUI** server. Open WebUI is a web-based chat interface that connects to Bedrock on behalf of your staff. Your staff simply open a browser, go to your Open WebUI URL, and chat — no AWS credentials needed.
+
+Open WebUI connects to Bedrock using AWS's own service-to-service permissions (an IAM role attached to your server). There are **no API keys to create, share, or rotate**.
+
+## Start Open WebUI
+
+Open WebUI is a nice application that will let us interact with LLMs
+
+### 1. Create IAM Role
+
+This will allow Open WebUI to connect to Bedrock.
+
+1. In the AWS Console, go to the search bar and find **IAM**.
+   Then in the sidebar find **Roles** and click **Create role**.
+2. Under **Trusted entity**, select **AWS service**, and for the **Use case** select **EC2**, then click **Next**
+3. In the policy search box, type `AmazonBedrockFullAccess` and select it. (Your IT team may prefer a more restrictive policy.)
+4. Click **Next**.
+5. Under **Role name**, enter `open-webui-bedrock-role`.
+6. Click **Create role**.
+
+### 2. Launch an EC2 instance
+
+- In the AWS Console, go to **EC2** → **Launch Instance**.
+- Under **Application and OS Images**
+    - Choose **Ubuntu** as the OS.
+- Under **Instance Type**
+    - Choose **t3.large**.
+- Skip **Key Pair (login)**
+- Under **Network Settings**
+    - Choose **Create security group**
+    - check boxes for **Allow SSH**, **Allow HTTPS**, and **Allow HTTP**
+- Under **Configure Storage**
+    - Set to **128 GiB**
+- Under **Advanced details**
+    - Find **IAM instance profile** and select **open-webui-bedrock-role**
+- Click **Launch Instance**
+    - Select **Proceed without key pair** if asked
+- You should see a **Success** banner. Click on the link to open the server.
+  ![AWS Instance Created.png](./.attachments/AWS Instance Created.png)
+- You may need to wait a moment, then click **connect** in the top right ![724ec8f09f77c9bf485a5bd0ba1b8e5f.png](./.attachments/724ec8f09f77c9bf485a5bd0ba1b8e5f.png)
+    - When asked for how to connect, just click **connect** again.
+- You should now have a terminal open (do you feel like a hacker yet?). Paste in the following entire block:
+
+    ```bash
+    sudo apt update; sudo apt install -y docker.io caddy; sudo systemctl start docker; sudo systemctl enable docker; sudo usermod -a -G docker $USER; sudo docker run -d --name open-webui -p 127.0.0.1:8080:8080 --add-host=host.docker.internal:host-gateway -v open-webui:/app/backend/data --restart always ghcr.io/open-webui/open-webui:main; PUBLIC_IP=$(curl -s ifconfig.me); echo ""; echo "=== YOUR SERVER IP ==="; echo "$PUBLIC_IP"; echo "====================="; echo ""; read -p "Do you already own a domain name (e.g., myurl.com)? (yes/no): " HAS_DOMAIN; if [ "$HAS_DOMAIN" = "yes" ]; then echo ""; echo "IMPORTANT: Create an A record for your domain pointing to:"; echo "  $PUBLIC_IP"; echo ""; read -p "Press Enter once you have created the A record..."; read -p "Enter your domain name (e.g., myurl.com): " DOMAIN; printf '%s {\n    reverse_proxy localhost:8080\n}\n' "$DOMAIN" | sudo tee /etc/caddy/Caddyfile > /dev/null; sudo systemctl restart caddy; echo ""; echo "=== Caddyfile contents ==="; sudo cat /etc/caddy/Caddyfile; echo "=== SUCCESS ==="; echo "Open WebUI is available at: https://$DOMAIN"; echo "Wait ~30 seconds for the HTTPS certificate to be issued, then visit the URL above."; echo "=== SUCCESS ==="; else echo ""; echo "=== SELF-SIGNED CERTIFICATE ==="; echo "WARNING: You do not have a domain. A self-signed certificate will be used."; echo "Your browser will show a security warning. Click 'Advanced' -> 'Proceed anyway' to continue."; echo "=============================="; echo ""; sudo mkdir -p /etc/caddy/certs; sudo openssl req -x509 -nodes -days 365 -newkey rsa:2048 -keyout /etc/caddy/certs/selfsigned.key -out /etc/caddy/certs/selfsigned.crt -subj "/CN=$PUBLIC_IP"; printf '%s {\n    reverse_proxy localhost:8080\n    tls /etc/caddy/certs/selfsigned.crt /etc/caddy/certs/selfsigned.key\n}\n' "$PUBLIC_IP" | sudo tee /etc/caddy/Caddyfile > /dev/null; sudo systemctl restart caddy; echo ""; echo "=== Caddyfile contents ==="; sudo cat /etc/caddy/Caddyfile; echo "=== SUCCESS ==="; echo "Open WebUI is available at: https://$PUBLIC_IP"; echo "Your browser will show a security warning. Click 'Advanced' -> 'Proceed anyway' to continue."; echo "=== SUCCESS ==="; fi; echo ""; echo "=== DONE ==="; echo "Wait ~30 seconds for Open WebUI to fully start, then visit the URL above."; echo "==================";
+    ```
+
+    - When the script pauses, it will ask if you have a domain name.
+    - If **yes**: it will show your server's IP. Create an A record pointing your domain to that IP, then press Enter and enter your domain name. Caddy will automatically get a real HTTPS certificate (Let's Encrypt).
+    - If **no**: Caddy will generate a self-signed certificate. Your browser will show a security warning — click "Advanced" → "Proceed anyway" to continue.
+    - At the end, the script prints the HTTPS URL to open in your browser.
+
+### 3. Connect Open WebUI to Bedrock
+
+1. Open the HTTPS URL shown at the end of the setup script in a browser and complete the first-time setup. Create an **admin account that is separate from your personal account** — this admin account is for managing the Open WebUI server, not for daily chatting. Save the admin login credentials (email and password) to your organization's password manager so they are not lost and can be accessed by authorized staff.
+2. Go to the **Admin panel** → **Model connections** (or **Models**).
+3. Add a new model connection:
+    - **Provider:** Choose **Bedrock** if Open WebUI offers it as a native option; otherwise choose **OpenAI-compatible API**.
+    - **Region:** your AWS region (e.g., `us-east-1`).
+    - **Models:** select the Bedrock models you requested access to in Step 4.
+4. Save the connection. Open WebUI will authenticate to Bedrock using the EC2 instance's IAM role — **no API key needed**.
+5. Enable the models you want staff to use.
+6. Disable the default OpenAI connection:
+    - Go to the **Admin panel** → **Model connections** (or **Models**).
+    - Find the default OpenAI connection and disable or remove it so staff can only access Bedrock models.
+
+Your staff can now go to the HTTPS URL from the setup script, log in, and start chatting with Bedrock models through a web browser.
+
+---
+
+## Costs
+
+Bedrock charges based on:
+
+- **Input tokens** — the text you send to the model (your questions and any documents)
+- **Output tokens** — the text the model sends back (its answers)
+
+Different models have different prices. More powerful models generally cost more. You can view current pricing on the AWS Bedrock pricing page, and you should set up a billing alarm in AWS (as described in "Create an AWS Account") so you are notified if spending goes above a monthly limit you choose.
+
+## Next steps
+
+After enabling Bedrock:
+
+1. If you handle health information, sign the AWS BAA and confirm HIPAA eligibility before sending any PHI.
+2. Deploy an Open WebUI server (see Step 6) and connect it to Bedrock using an IAM role.
+3. Give staff the Open WebUI URL so they can chat with Bedrock models through a browser.
+4. Set a monthly spending limit and billing alarm in AWS.
